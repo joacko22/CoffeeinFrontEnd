@@ -12,28 +12,34 @@ import {
     Image,
     SafeAreaView,
 } from 'react-native';
-import api from '../../services/api';
 import { Colors } from '../../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { Alert } from 'react-native';
+import api from '../../services/api';
+import { addToCart } from '../cart/cartSlice';
 
 const { width } = Dimensions.get('window');
 
-const CATEGORIES = [
-    { id: '1', name: 'Granos', icon: 'coffee-outline' },
-    { id: '2', name: 'Molido', icon: 'filter-outline' },
-    { id: '3', name: 'Accesorios', icon: 'cafe-outline' },
-    { id: '4', name: 'Merch', icon: 'cart-outline' },
-];
-
 const HomeScreen = ({ navigation, route }: any) => {
     const user = useSelector((state: any) => state.auth.user);
+    const dispatch = useDispatch();
+
+    const handleAddToCart = (product: any) => {
+        dispatch(addToCart({
+            id: String(product.id),
+            name: product.name,
+            price: product.price
+        }));
+        Alert.alert('Éxito', `${product.name} se agregó al carrito.`);
+    };
     const [products, setProducts] = useState<any[]>([]);
     const [filteredProducts, setFilteredProducts] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [search, setSearch] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('Granos');
+    const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+    const [categories, setCategories] = useState<any[]>([]);
 
     const cafeteriaId = route.params?.cafeteriaId;
 
@@ -44,12 +50,19 @@ const HomeScreen = ({ navigation, route }: any) => {
     const fetchProducts = async () => {
         setIsLoading(true);
         try {
-            const endpoint = cafeteriaId ? `/product?cafeteriaId=${cafeteriaId}` : '/product';
-            const response = await api.get(endpoint);
-            setProducts(response.data);
-            applyFilters(response.data, search);
+            const [productRes, categoryRes] = await Promise.all([
+                api.get(cafeteriaId ? `/product?cafeteriaId=${cafeteriaId}` : '/product'),
+                api.get('/category').catch(() => ({ data: [] }))
+            ]);
+            setProducts(productRes.data);
+            setCategories(categoryRes.data);
+
+            if (categoryRes.data.length > 0 && !selectedCategory) {
+                setSelectedCategory(categoryRes.data[0].id);
+            }
+            applyFilters(productRes.data, search);
         } catch (error) {
-            console.error('Error fetching products:', error);
+            console.error('Error fetching data:', error);
         } finally {
             setIsLoading(false);
         }
@@ -89,7 +102,7 @@ const HomeScreen = ({ navigation, route }: any) => {
                     <Text style={styles.userName}>{user?.firstName || 'Alex'} ☕</Text>
                 </View>
             </View>
-            <TouchableOpacity style={styles.notificationBtn}>
+            <TouchableOpacity style={styles.notificationBtn} onPress={() => navigation.navigate('Notifications')}>
                 <Ionicons name="notifications-outline" size={24} color={Colors.text} />
                 <View style={styles.notificationBadge} />
             </TouchableOpacity>
@@ -130,7 +143,7 @@ const HomeScreen = ({ navigation, route }: any) => {
                         onPress={() => navigation.navigate('ProductDetail', { productId: item.id })}
                     >
                         <Image
-                            source={{ uri: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=400&q=80' }}
+                            source={{ uri: item.imageUrl || 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=400&q=80' }}
                             style={styles.featuredImage}
                         />
                         <View style={styles.ratingBadge}>
@@ -149,7 +162,7 @@ const HomeScreen = ({ navigation, route }: any) => {
                                 </View>
                                 <Text style={styles.featuredPrice}>${item.price.toFixed(2)}</Text>
                             </View>
-                            <TouchableOpacity style={styles.addBtnSimple}>
+                            <TouchableOpacity style={styles.addBtnSimple} onPress={() => handleAddToCart(item)}>
                                 <Text style={styles.addBtnText}>Agregar rápido</Text>
                             </TouchableOpacity>
                         </View>
@@ -167,23 +180,23 @@ const HomeScreen = ({ navigation, route }: any) => {
         <View style={styles.section}>
             <Text style={styles.sectionTitle}>Categorías</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryScroll}>
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                     <TouchableOpacity
                         key={cat.id}
                         style={[
                             styles.categoryChip,
-                            selectedCategory === cat.name && styles.categoryChipActive
+                            selectedCategory === cat.id && styles.categoryChipActive
                         ]}
-                        onPress={() => setSelectedCategory(cat.name)}
+                        onPress={() => setSelectedCategory(cat.id)}
                     >
                         <Ionicons
-                            name={cat.icon as any}
+                            name={(cat.icon || 'cafe-outline') as any}
                             size={18}
-                            color={selectedCategory === cat.name ? Colors.white : Colors.textSecondary}
+                            color={selectedCategory === cat.id ? Colors.white : Colors.textSecondary}
                         />
                         <Text style={[
                             styles.categoryText,
-                            selectedCategory === cat.name && styles.categoryTextActive
+                            selectedCategory === cat.id && styles.categoryTextActive
                         ]}>
                             {cat.name}
                         </Text>
@@ -205,7 +218,7 @@ const HomeScreen = ({ navigation, route }: any) => {
                 </View>
                 <Text style={styles.promoTitle}>Suscripción Premium</Text>
                 <Text style={styles.promoSubtitle}>Obtén 20% OFF en todos los granos.</Text>
-                <TouchableOpacity style={styles.promoBtn}>
+                <TouchableOpacity style={styles.promoBtn} onPress={() => Alert.alert('Premium', 'Próximamente podrás suscribirte a nuestros planes')}>
                     <Text style={styles.promoBtnText}>Suscribirse</Text>
                 </TouchableOpacity>
             </View>
@@ -224,10 +237,10 @@ const HomeScreen = ({ navigation, route }: any) => {
                     >
                         <View style={styles.imageWrapper}>
                             <Image
-                                source={{ uri: 'https://images.unsplash.com/photo-1580915411954-282cb1b0d780?auto=format&fit=crop&w=300&q=80' }}
+                                source={{ uri: item.imageUrl || 'https://images.unsplash.com/photo-1580915411954-282cb1b0d780?auto=format&fit=crop&w=300&q=80' }}
                                 style={styles.recommendedImage}
                             />
-                            <TouchableOpacity style={styles.favoriteBtn}>
+                            <TouchableOpacity style={styles.favoriteBtn} onPress={() => Alert.alert('Favoritos', 'Añadido a tu lista de favoritos')}>
                                 <Ionicons name="heart-outline" size={18} color={Colors.textSecondary} />
                             </TouchableOpacity>
                         </View>
@@ -236,7 +249,7 @@ const HomeScreen = ({ navigation, route }: any) => {
                             <Text style={styles.recommendedSub} numberOfLines={1}>Café de Especialidad</Text>
                             <View style={styles.recommendedFooter}>
                                 <Text style={styles.recommendedPrice}>${item.price.toFixed(2)}</Text>
-                                <TouchableOpacity style={styles.addSmallBtn}>
+                                <TouchableOpacity style={styles.addSmallBtn} onPress={() => handleAddToCart(item)}>
                                     <Ionicons name="add" size={18} color={Colors.white} />
                                 </TouchableOpacity>
                             </View>

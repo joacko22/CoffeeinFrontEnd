@@ -34,10 +34,13 @@ const CheckoutScreen = ({ navigation }: any) => {
         setIsLoading(true);
         try {
             const orderData = {
-                products: items.map(item => ({
+                products: items.map((item: any) => ({
                     productId: item.id,
                     quantity: item.quantity,
                 })),
+                paymentMethod: payment,
+                deliveryMethod: method,
+                deliveryAddress: method === 'DELIVERY' ? 'Av. Santa Fe 1234, CABA' : undefined // TODO: Replace this once User Profiles have addresses
             };
 
             const response = await api.post('/order', orderData);

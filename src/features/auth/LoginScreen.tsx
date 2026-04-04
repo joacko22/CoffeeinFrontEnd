@@ -92,7 +92,7 @@ const LoginScreen = ({ navigation }: any) => {
                         <Text style={styles.linkText}>Don't have an account? <Text style={styles.bold}>Register</Text></Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.forgotBtn}>
+                    <TouchableOpacity style={styles.forgotBtn} onPress={() => navigation.navigate('ForgotPassword')}>
                         <Text style={styles.forgotText}>Forgot Password?</Text>
                     </TouchableOpacity>
                 </View>

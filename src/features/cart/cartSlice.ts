@@ -17,6 +17,10 @@ const initialState: CartState = {
     total: 0,
 };
 
+const calculateTotal = (items: CartItem[]) => {
+    return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+};
+
 const cartSlice = createSlice({
     name: 'cart',
     initialState,
@@ -28,21 +32,20 @@ const cartSlice = createSlice({
             } else {
                 state.items.push({ ...action.payload, quantity: 1 });
             }
-            state.total += action.payload.price;
+            state.total = calculateTotal(state.items);
         },
         removeFromCart: (state, action: PayloadAction<string>) => {
             const index = state.items.findIndex(item => item.id === action.payload);
             if (index !== -1) {
-                state.total -= state.items[index].price * state.items[index].quantity;
                 state.items.splice(index, 1);
+                state.total = calculateTotal(state.items);
             }
         },
         updateQuantity: (state, action: PayloadAction<{ id: string; quantity: number }>) => {
             const item = state.items.find(item => item.id === action.payload.id);
             if (item) {
-                const diff = action.payload.quantity - item.quantity;
                 item.quantity = action.payload.quantity;
-                state.total += item.price * diff;
+                state.total = calculateTotal(state.items);
             }
         },
         clearCart: (state) => {

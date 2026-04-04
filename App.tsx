@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { Provider } from 'react-redux';
-import { store } from './src/store';
+import { store, persistor } from './src/store';
+import { PersistGate } from 'redux-persist/integration/react';
 import AppNavigator from './src/navigation/AppNavigator';
+import api from './src/services/api';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar, useColorScheme, Platform, Alert } from 'react-native';
 import * as Notifications from 'expo-notifications';
@@ -13,6 +15,8 @@ Notifications.setNotificationHandler({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true
   }),
 });
 
@@ -33,8 +37,8 @@ function App() {
     });
 
     return () => {
-      Notifications.removeNotificationSubscription(notificationListener);
-      Notifications.removeNotificationSubscription(responseListener);
+      notificationListener.remove();
+      responseListener.remove();
     };
   }, []);
 
@@ -63,7 +67,9 @@ function App() {
       try {
         const token = (await Notifications.getExpoPushTokenAsync()).data;
         console.log('Expo Push Token:', token);
-        // In a real app, send this token to your backend to save it for this user
+        
+        // Ensure user pushes this token 
+        await api.post('/user/push-token', { token }).catch(() => null);
       } catch (e) {
         console.log('Error getting push token', e);
       }
@@ -74,10 +80,12 @@ function App() {
 
   return (
     <Provider store={store}>
-      <SafeAreaProvider>
-        <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-        <AppNavigator />
-      </SafeAreaProvider>
+      <PersistGate loading={null} persistor={persistor}>
+        <SafeAreaProvider>
+          <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+          <AppNavigator />
+        </SafeAreaProvider>
+      </PersistGate>
     </Provider>
   );
 }

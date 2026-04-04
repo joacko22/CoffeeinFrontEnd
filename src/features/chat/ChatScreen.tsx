@@ -38,20 +38,23 @@ const ChatScreen = ({ route, navigation }: any) => {
         socketService.authenticate();
 
         // Listen for new messages
-        socketService.on('messageReceived', (message: any) => {
+        const handleMessageReceived = (message: any) => {
             // Only add if it belongs to this conversation
             if (
-                (message.senderId === user.userId && message.receiverId === receiverId) ||
-                (message.senderId === receiverId && message.receiverId === user.userId)
+                user &&
+                ((message.senderId === user.userId && message.receiverId === receiverId) ||
+                (message.senderId === receiverId && message.receiverId === user.userId))
             ) {
                 dispatch(addMessage(message));
             }
-        });
+        };
+
+        socketService.on('messageReceived', handleMessageReceived);
 
         return () => {
-            socketService.off('messageReceived');
+            socketService.off('messageReceived', handleMessageReceived);
         };
-    }, [receiverId]);
+    }, [receiverId, user]);
 
     const fetchHistory = async () => {
         dispatch(setLoading(true));
@@ -66,11 +69,23 @@ const ChatScreen = ({ route, navigation }: any) => {
     };
 
     const handleSend = () => {
-        if (!content.trim()) return;
+        if (!content.trim() || !user) return;
+
+        const text = content.trim();
+
+        // Optimistic update
+        const tempMessage = {
+            id: `temp-${Date.now()}`,
+            senderId: user.userId || user.id, // Fallback to id if userId is missed
+            receiverId,
+            content: text,
+            createdAt: new Date().toISOString()
+        };
+        dispatch(addMessage(tempMessage));
 
         socketService.emit('sendMessage', {
             receiverId,
-            content: content.trim(),
+            content: text,
         });
 
         setContent('');
@@ -78,7 +93,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     };
 
     const renderMessage = ({ item }: { item: any }) => {
-        const isMine = item.senderId === user.userId;
+        const isMine = user && item.senderId === (user.userId || user.id);
         return (
             <View style={[styles.messageBubble, isMine ? styles.myMessage : styles.theirMessage]}>
                 <Text style={[styles.messageText, isMine ? styles.myMessageText : styles.theirMessageText]}>

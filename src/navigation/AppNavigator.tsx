@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import LoginScreen from '../features/auth/LoginScreen';
 import RegisterScreen from '../features/auth/RegisterScreen';
+import ForgotPasswordScreen from '../features/auth/ForgotPasswordScreen';
 import SplashScreen from '../features/auth/SplashScreen';
 import CatalogNavigator from './CatalogNavigator';
 import CartNavigator from './CartNavigator';
@@ -34,7 +35,7 @@ const MainTabs = () => (
                     iconName = focused ? 'person' : 'person-outline';
                 }
 
-                return <Ionicons name={iconName} size={size} color={color} />;
+                return <Ionicons name={iconName as any} size={size} color={color} />;
             },
             tabBarActiveTintColor: Colors.primary,
             tabBarInactiveTintColor: Colors.grey,
@@ -62,6 +63,7 @@ const AppNavigator = () => {
                     <>
                         <Stack.Screen name="Login" component={LoginScreen} />
                         <Stack.Screen name="Register" component={RegisterScreen} />
+                        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
                     </>
                 ) : (
                     <Stack.Screen name="Main" component={MainTabs} />

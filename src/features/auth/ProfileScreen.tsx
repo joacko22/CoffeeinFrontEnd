@@ -6,10 +6,24 @@ import storage from '../../services/storage';
 import { RootState } from '../../store';
 import { Colors } from '../../theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import api from '../../services/api';
 
 const ProfileScreen = ({ navigation }: any) => {
     const dispatch = useDispatch();
     const { user } = useSelector((state: RootState) => state.auth);
+    const [stats, setStats] = React.useState<any>(null);
+
+    React.useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const response = await api.get('/user/stats');
+                setStats(response.data);
+            } catch (err) {
+                console.log('Error fetching user stats:', err);
+            }
+        };
+        fetchStats();
+    }, []);
 
     const handleLogout = async () => {
         Alert.alert(
@@ -34,7 +48,7 @@ const ProfileScreen = ({ navigation }: any) => {
         return (
             <View style={styles.headerRow}>
                 <Text style={styles.headerTitle}>{title}</Text>
-                <TouchableOpacity style={styles.settingsBtn}>
+                <TouchableOpacity style={styles.settingsBtn} onPress={() => navigation.navigate('SettingsScreen')}>
                     <Ionicons name="settings-outline" size={24} color={Colors.text} />
                 </TouchableOpacity>
             </View>
@@ -48,7 +62,7 @@ const ProfileScreen = ({ navigation }: any) => {
                     source={{ uri: user?.profilePicture || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80' }}
                     style={styles.avatar}
                 />
-                <TouchableOpacity style={styles.editAvatarBtn}>
+                <TouchableOpacity style={styles.editAvatarBtn} onPress={() => Alert.alert('Perfil', 'La funcionalidad de cambiar foto de perfil con la galería estará disponible pronto.')}>
                     <Ionicons name="camera" size={16} color={Colors.white} />
                 </TouchableOpacity>
             </View>
@@ -70,17 +84,17 @@ const ProfileScreen = ({ navigation }: any) => {
                     <View style={styles.statItem}>
                         <Ionicons name="star" size={20} color="#EAB308" />
                         <Text style={styles.statLabel}>Valoración</Text>
-                        <Text style={styles.statValue}>4.8</Text>
+                        <Text style={styles.statValue}>{stats?.rating || '0.0'}</Text>
                     </View>
                     <View style={styles.statItem}>
                         <Ionicons name="cart" size={20} color={Colors.primary} />
                         <Text style={styles.statLabel}>Pedidos Hoy</Text>
-                        <Text style={styles.statValue}>24</Text>
+                        <Text style={styles.statValue}>{stats?.ordersToday || '0'}</Text>
                     </View>
                     <View style={styles.statItem}>
                         <Ionicons name="cash" size={20} color="#16a34a" />
                         <Text style={styles.statLabel}>Ventas Hoy</Text>
-                        <Text style={styles.statValue}>$340</Text>
+                        <Text style={styles.statValue}>${stats?.salesToday || '0'}</Text>
                     </View>
                 </View>
             );
@@ -92,17 +106,17 @@ const ProfileScreen = ({ navigation }: any) => {
                     <View style={styles.statItem}>
                         <Ionicons name="cafe" size={20} color={Colors.primary} />
                         <Text style={styles.statLabel}>Nivel</Text>
-                        <Text style={styles.statValue}>Gold</Text>
+                        <Text style={styles.statValue}>{stats?.level || 'Bronze'}</Text>
                     </View>
                     <View style={styles.statItem}>
                         <Ionicons name="gift" size={20} color={Colors.primary} />
                         <Text style={styles.statLabel}>Puntos</Text>
-                        <Text style={styles.statValue}>1,250</Text>
+                        <Text style={styles.statValue}>{stats?.points || '0'}</Text>
                     </View>
                     <View style={styles.statItem}>
                         <Ionicons name="bag-check" size={20} color={Colors.primary} />
                         <Text style={styles.statLabel}>Pedidos</Text>
-                        <Text style={styles.statValue}>42</Text>
+                        <Text style={styles.statValue}>{stats?.totalOrders || '0'}</Text>
                     </View>
                 </View>
             );
@@ -146,14 +160,14 @@ const ProfileScreen = ({ navigation }: any) => {
                 {
                     section: 'Actividad', items: [
                         { icon: 'receipt-outline', label: 'Historial de Pedidos', sub: 'Reordenar y rastrear', onPress: () => navigation.navigate('OrdersList') },
-                        { icon: 'heart-outline', label: 'Favoritos', sub: 'Cafeterías y productos', onPress: () => { } },
+                        { icon: 'heart-outline', label: 'Favoritos', sub: 'Cafeterías y productos', onPress: () => navigation.navigate('FavoritesScreen') },
                     ]
                 },
                 {
                     section: 'Configuración', items: [
-                        { icon: 'person-outline', label: 'Editar Perfil', sub: 'Datos personales y avatar', onPress: () => { } },
-                        { icon: 'location-outline', label: 'Mis Direcciones', sub: 'Gestionar entrega', onPress: () => { } },
-                        { icon: 'notifications-outline', label: 'Notificaciones', sub: 'Preferencias de avisos', onPress: () => { } },
+                        { icon: 'person-outline', label: 'Editar Perfil', sub: 'Datos personales y avatar', onPress: () => navigation.navigate('EditProfile') },
+                        { icon: 'location-outline', label: 'Mis Direcciones', sub: 'Gestionar entrega', onPress: () => navigation.navigate('AddressScreen') },
+                        { icon: 'notifications-outline', label: 'Ajustes App', sub: 'Temas y notificaciones', onPress: () => navigation.navigate('SettingsScreen') },
                     ]
                 }
             );

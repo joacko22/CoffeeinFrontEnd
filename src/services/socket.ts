@@ -1,7 +1,7 @@
 import { io, Socket } from 'socket.io-client';
 import storage from './storage';
 
-const SOCKET_URL = 'http://localhost:3000';
+const SOCKET_URL = process.env.EXPO_PUBLIC_SOCKET_URL || 'http://192.168.1.13:3000';
 
 class SocketService {
     private socket: Socket | null = null;
@@ -46,8 +46,12 @@ class SocketService {
         this.socket?.on(event, callback);
     }
 
-    off(event: string) {
-        this.socket?.off(event);
+    off(event: string, callback?: (data: any) => void) {
+        if (callback) {
+            this.socket?.off(event, callback);
+        } else {
+            this.socket?.off(event);
+        }
     }
 
     getSocket() {

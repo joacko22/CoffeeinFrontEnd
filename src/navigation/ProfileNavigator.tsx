@@ -11,6 +11,9 @@ import VendorChat from '../features/vendor/VendorChatScreen';
 import AdminDashboard from '../features/admin/AdminDashboard';
 import UserManagement from '../features/admin/UserManagement';
 import CafeteriaManagement from '../features/admin/CafeteriaManagement';
+import AddressScreen from '../features/profile/AddressScreen';
+import FavoritesScreen from '../features/catalog/FavoritesScreen';
+import SettingsScreen from '../features/profile/SettingsScreen';
 import { Colors } from '../theme';
 
 const Stack = createStackNavigator();
@@ -39,6 +42,11 @@ const ProfileNavigator = () => {
             <Stack.Screen name="AdminDashboard" component={AdminDashboard} />
             <Stack.Screen name="UserManagement" component={UserManagement} />
             <Stack.Screen name="CafeteriaManagement" component={CafeteriaManagement} />
+            
+            {/* New UX Screens */}
+            <Stack.Screen name="AddressScreen" component={AddressScreen} />
+            <Stack.Screen name="FavoritesScreen" component={FavoritesScreen} />
+            <Stack.Screen name="SettingsScreen" component={SettingsScreen} />
         </Stack.Navigator>
     );
 };
